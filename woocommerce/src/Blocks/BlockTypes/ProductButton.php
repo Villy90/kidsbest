@@ -52,6 +52,8 @@ class ProductButton extends AbstractBlock {
 				'wp_enqueue_scripts',
 				array( $this, 'dequeue_add_to_cart_scripts' )
 			);
+		} else {
+			$this->dequeue_add_to_cart_scripts();
 		}
 	}
 
@@ -167,17 +169,13 @@ class ProductButton extends AbstractBlock {
 			);
 
 			$div_directives = '
-				data-wc-interactive=\'' . wp_json_encode( $interactive, JSON_NUMERIC_CHECK | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP ) . '\'
-				data-wc-context=\'' . wp_json_encode( $context, JSON_NUMERIC_CHECK | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP ) . '\'
+				data-wc-interactive=\'' . wp_json_encode( $interactive, JSON_NUMERIC_CHECK ) . '\'
+				data-wc-context=\'' . wp_json_encode( $context, JSON_NUMERIC_CHECK ) . '\'
 			';
 
 			$button_directives = '
 				data-wc-on--click="actions.addToCart"
 				data-wc-class--loading="context.isLoading"
-			';
-
-			$anchor_directive = '
-				data-wc-on--click="woocommerce/product-collection::actions.viewProduct"
 			';
 
 			$span_button_directives = '
@@ -218,12 +216,12 @@ class ProductButton extends AbstractBlock {
 						'{custom_classes}'         => esc_attr( $classname . ' ' . $custom_width_classes . ' ' . $custom_align_classes ),
 						'{html_element}'           => $html_element,
 						'{add_to_cart_url}'        => esc_url( $product->add_to_cart_url() ),
-						'{button_classes}'         => isset( $args['class'] ) ? esc_attr( $args['class'] . ' wc-interactive' ) : 'wc-interactive',
+						'{button_classes}'         => isset( $args['class'] ) ? esc_attr( $args['class'] ) : '',
 						'{button_styles}'          => esc_attr( $styles_and_classes['styles'] ),
 						'{attributes}'             => isset( $args['attributes'] ) ? wc_implode_html_attributes( $args['attributes'] ) : '',
 						'{add_to_cart_text}'       => esc_html( $initial_product_text ),
 						'{div_directives}'         => $is_ajax_button ? $div_directives : '',
-						'{button_directives}'      => $is_ajax_button ? $button_directives : $anchor_directive,
+						'{button_directives}'      => $is_ajax_button ? $button_directives : '',
 						'{span_button_directives}' => $is_ajax_button ? $span_button_directives : '',
 						'{view_cart_html}'         => $is_ajax_button ? $this->get_view_cart_html() : '',
 					)
@@ -273,12 +271,11 @@ class ProductButton extends AbstractBlock {
 					class="added_to_cart wc_forward"
 					title="%2$s"
 				>
-					%3$s
+					%2$s
 				</a>
 			</span>',
-			esc_url( wc_get_cart_url() ),
-			esc_attr__( 'View cart', 'woocommerce' ),
-			esc_html__( 'View cart', 'woocommerce' )
+			wc_get_cart_url(),
+			__( 'View cart', 'woocommerce' )
 		);
 	}
 }

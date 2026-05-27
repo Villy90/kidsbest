@@ -554,7 +554,7 @@ class WC_Query {
 	 */
 	private function product_query_post_clauses( $args, $wp_query ) {
 		$args = $this->price_filter_post_clauses( $args, $wp_query );
-		$args = $this->filterer->filter_by_attribute_post_clauses( $args, $wp_query, self::get_layered_nav_chosen_attributes() );
+		$args = $this->filterer->filter_by_attribute_post_clauses( $args, $wp_query, $this->get_layered_nav_chosen_attributes() );
 
 		return $args;
 	}
@@ -790,7 +790,7 @@ class WC_Query {
 
 		if ( $main_query && ! $this->filterer->filtering_via_lookup_table_is_active() ) {
 			// Layered nav filters on terms.
-			foreach ( self::get_layered_nav_chosen_attributes() as $taxonomy => $data ) {
+			foreach ( $this->get_layered_nav_chosen_attributes() as $taxonomy => $data ) {
 				$tax_query[] = array(
 					'taxonomy'         => $taxonomy,
 					'field'            => 'slug',
@@ -918,17 +918,32 @@ class WC_Query {
 	 */
 	public static function get_layered_nav_chosen_attributes() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		// error_log('inside get_layered_nav_chosen_attributes');
 		if ( ! is_array( self::$chosen_attributes ) ) {
 			self::$chosen_attributes = array();
 
 			if ( ! empty( $_GET ) ) {
 				foreach ( $_GET as $key => $value ) {
 					if ( 0 === strpos( $key, 'filter_' ) ) {
+						// error_log($key);
 						$attribute    = wc_sanitize_taxonomy_name( str_replace( 'filter_', '', $key ) );
+						// error_log($attribute);
 						$taxonomy     = wc_attribute_taxonomy_name( $attribute );
+						// error_log($taxonomy . ' = ' . $value);
 						$filter_terms = ! empty( $value ) ? explode( ',', wc_clean( wp_unslash( $value ) ) ) : array();
-
-						if ( empty( $filter_terms ) || ! taxonomy_exists( $taxonomy ) || ! wc_attribute_taxonomy_id_by_name( $attribute ) ) {
+						// error_log('filter_terms: '.print_r($filter_terms, 1));
+						// error_log(taxonomy_exists( $taxonomy )? 'taxonomy exists' : 'no taxonomy');
+						// error_log(taxonomy_exists( $taxonomy )? 'taxonomy exists' : 'no taxonomy');
+						//global $wp_taxonomies;
+						// error_log(print_r(array_keys($wp_taxonomies), 1));
+						// error_log(wc_attribute_taxonomy_id_by_name( $attribute )? wc_attribute_taxonomy_id_by_name( $attribute ) : 'no wc_attribute_taxonomy_id_by_name');
+						$attributes_tax_slugs = array_keys( wc_get_attribute_taxonomy_ids() );
+						$taxonomy_exists = in_array(str_replace('pa_', '', $taxonomy), $attributes_tax_slugs);
+						// error_log(print_r($attributes_tax_slugs, 1));
+						/*if ( empty( $filter_terms ) || ! taxonomy_exists( $taxonomy ) || ! wc_attribute_taxonomy_id_by_name( $attribute ) ) {
+							continue;
+						} by Milla - taxonomy_exists() returns wrong result*/
+						if ( empty( $filter_terms ) || ! $taxonomy_exists || ! wc_attribute_taxonomy_id_by_name( $attribute ) ) {
 							continue;
 						}
 

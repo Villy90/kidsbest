@@ -6,7 +6,7 @@ use Automattic\WooCommerce\Internal\Admin\Onboarding\OnboardingProfile;
 use Automattic\WooCommerce\Admin\Features\OnboardingTasks\Task;
 use Automattic\WooCommerce\Admin\PluginsHelper;
 use Automattic\WooCommerce\Admin\Features\PaymentGatewaySuggestions\Init as Suggestions;
-use Automattic\WooCommerce\Admin\Features\PaymentGatewaySuggestions\DefaultPaymentGateways;
+use Automattic\WooCommerce\Admin\Features\OnboardingTasks\TaskList;
 
 /**
  * WooCommercePayments Task
@@ -34,22 +34,7 @@ class WooCommercePayments extends Task {
 	 * @return string
 	 */
 	public function get_title() {
-		return __( 'Get paid with WooPayments', 'woocommerce' );
-	}
-
-	/**
-	 * Badge.
-	 *
-	 * @return string
-	 */
-	public function get_badge() {
-		/**
-		 * Filter WooPayments onboarding task badge.
-		 *
-		 * @param string     $badge    Badge content.
-		 * @since 8.2.0
-		 */
-		return apply_filters( 'woocommerce_admin_woopayments_onboarding_task_badge', '' );
+		return __( 'Set up WooCommerce Payments', 'woocommerce' );
 	}
 
 	/**
@@ -59,25 +44,9 @@ class WooCommercePayments extends Task {
 	 */
 	public function get_content() {
 		return __(
-			"You're only one step away from getting paid. Verify your business details to start managing transactions with WooPayments.",
+			"You're only one step away from getting paid. Verify your business details to start managing transactions with WooCommerce Payments.",
 			'woocommerce'
 		);
-	}
-
-	/**
-	 * Additional data.
-	 *
-	 * @return mixed
-	 */
-	public function get_additional_data() {
-		/**
-		 * Filter WooPayments onboarding task additional data.
-		 *
-		 * @since 9.4.0
-		 *
-		 * @param ?array $additional_data The task additional data.
-		 */
-		return apply_filters( 'woocommerce_admin_woopayments_onboarding_task_additional_data', null );
 	}
 
 	/**
@@ -99,15 +68,25 @@ class WooCommercePayments extends Task {
 	}
 
 	/**
+	 * Additional info.
+	 *
+	 * @return string
+	 */
+	public function get_additional_info() {
+		return __(
+			'By using WooCommerce Payments you agree to be bound by our <a href="https://wordpress.com/tos/" target="_blank">Terms of Service</a> and acknowledge that you have read our <a href="https://automattic.com/privacy/" target="_blank">Privacy Policy</a>',
+			'woocommerce'
+		);
+	}
+
+	/**
 	 * Task completion.
 	 *
 	 * @return bool
 	 */
 	public function is_complete() {
 		if ( null === $this->is_complete_result ) {
-			// This task is complete if there are other ecommerce gateways enabled (offline payment methods are excluded),
-			// or if WooPayments is active and has a connected, fully onboarded account.
-			$this->is_complete_result = self::has_other_ecommerce_gateways() || ( self::is_connected() && ! self::is_account_partially_onboarded() );
+			$this->is_complete_result = self::is_connected();
 		}
 
 		return $this->is_complete_result;
@@ -119,11 +98,16 @@ class WooCommercePayments extends Task {
 	 * @return bool
 	 */
 	public function can_view() {
-		return self::is_supported();
+		$payments = $this->task_list->get_task( 'payments' );
+
+		return ! $payments->is_complete() && // Do not re-display the task if the "add payments" task has already been completed.
+			self::is_installed() &&
+			self::is_supported() &&
+			! self::is_connected();
 	}
 
 	/**
-	 * Check if the WooPayments plugin was requested during onboarding.
+	 * Check if the plugin was requested during onboarding.
 	 *
 	 * @return bool
 	 */
@@ -137,7 +121,7 @@ class WooCommercePayments extends Task {
 	}
 
 	/**
-	 * Check if the WooPayments plugin is installed.
+	 * Check if the plugin is installed.
 	 *
 	 * @return bool
 	 */
@@ -147,62 +131,32 @@ class WooCommercePayments extends Task {
 	}
 
 	/**
-	 * Check if the WooPayments plugin is active.
-	 *
-	 * @return bool
-	 */
-	public static function is_wcpay_active() {
-		return class_exists( '\WC_Payments' );
-	}
-
-	/**
-	 * Check if WooPayments is connected.
+	 * Check if WooCommerce Payments is connected.
 	 *
 	 * @return bool
 	 */
 	public static function is_connected() {
-		if ( ! self::is_wcpay_active() ) {
-			return false;
-		}
-
-		$wc_payments_gateway = self::get_gateway();
-		if ( $wc_payments_gateway && method_exists( $wc_payments_gateway, 'is_connected' ) ) {
-			return $wc_payments_gateway->is_connected();
-		}
-
-		return false;
-	}
-
-	/**
-	 * Check if WooPayments needs setup.
-	 * Errored data or payments not enabled.
-	 *
-	 * @return bool
-	 */
-	public static function is_account_partially_onboarded() {
-		if ( ! self::is_wcpay_active() ) {
-			return false;
-		}
-
-		$wc_payments_gateway = self::get_gateway();
-		if ( $wc_payments_gateway && method_exists( $wc_payments_gateway, 'is_account_partially_onboarded' ) ) {
-			return $wc_payments_gateway->is_account_partially_onboarded();
+		if ( class_exists( '\WC_Payments' ) ) {
+			$wc_payments_gateway = \WC_Payments::get_gateway();
+			return method_exists( $wc_payments_gateway, 'is_connected' )
+				? $wc_payments_gateway->is_connected()
+				: false;
 		}
 
 		return false;
 	}
 
 	/**
-	 * Check if the store is in a WooPayments supported country.
+	 * Check if the store is in a supported country.
 	 *
 	 * @return bool
 	 */
 	public static function is_supported() {
-		$suggestions              = Suggestions::get_suggestions( DefaultPaymentGateways::get_all() );
+		$suggestions              = Suggestions::get_suggestions();
 		$suggestion_plugins       = array_merge(
 			...array_filter(
 				array_column( $suggestions, 'plugins' ),
-				function ( $plugins ) {
+				function( $plugins ) {
 					return is_array( $plugins );
 				}
 			)
@@ -212,40 +166,5 @@ class WooCommercePayments extends Task {
 			return true;
 		}
 		return false;
-	}
-
-	/**
-	 * Get the WooPayments gateway.
-	 *
-	 * @return \WC_Payments|null
-	 */
-	private static function get_gateway() {
-		$payment_gateways = WC()->payment_gateways->payment_gateways();
-		if ( isset( $payment_gateways['woocommerce_payments'] ) ) {
-			return $payment_gateways['woocommerce_payments'];
-		}
-		return null;
-	}
-
-	/**
-	 * Check if the store has any enabled ecommerce gateways, other than WooPayments.
-	 *
-	 * We exclude offline payment methods from this check.
-	 *
-	 * @return bool
-	 */
-	public static function has_other_ecommerce_gateways(): bool {
-		$gateways         = WC()->payment_gateways->get_available_payment_gateways();
-		$enabled_gateways = array_filter(
-			$gateways,
-			function ( $gateway ) {
-				// Filter out any WooPayments-related or offline gateways.
-				return 'yes' === $gateway->enabled
-					&& 0 !== strpos( $gateway->id, 'woocommerce_payments' )
-					&& ! in_array( $gateway->id, array( 'bacs', 'cheque', 'cod' ), true );
-			}
-		);
-
-		return ! empty( $enabled_gateways );
 	}
 }

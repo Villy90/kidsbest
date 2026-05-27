@@ -5,7 +5,7 @@
  * @package automattic/jetpack-autoloader
  */
 
-namespace Automattic\Jetpack\Autoloader\jpe068848765b4c2df4244eac75f7ea46d;
+namespace Automattic\Jetpack\Autoloader\jp09014f663f005d46046475809298319f;
 
  // phpcs:ignore
 
