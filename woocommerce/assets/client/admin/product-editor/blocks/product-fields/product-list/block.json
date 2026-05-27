@@ -1,13 +1,11 @@
 {
     "$schema": "https://schemas.wp.org/trunk/block.json",
-    "apiVersion": 3,
+    "apiVersion": 2,
     "name": "woocommerce/product-list-field",
     "title": "Product list",
     "category": "widgets",
     "description": "The product list.",
-    "keywords": [
-        "products"
-    ],
+    "keywords": ["products"],
     "textdomain": "default",
     "attributes": {
         "property": {
@@ -18,14 +16,12 @@
     "supports": {
         "align": false,
         "html": false,
-        "multiple": true,
+        "multiple": false,
         "reusable": false,
         "inserter": false,
         "lock": false,
         "__experimentalToolbar": false
     },
     "editorStyle": "file:./editor.css",
-    "usesContext": [
-        "postType"
-    ]
+    "usesContext": ["postType"]
 }

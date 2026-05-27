@@ -1,14 +1,11 @@
 {
     "$schema": "https://schemas.wp.org/trunk/block.json",
-    "apiVersion": 3,
+    "apiVersion": 2,
     "name": "woocommerce/product-pricing-field",
     "description": "A product price block with currency display.",
     "title": "Product pricing",
     "category": "widgets",
-    "keywords": [
-        "products",
-        "price"
-    ],
+    "keywords": ["products", "price"],
     "textdomain": "default",
     "attributes": {
         "property": {
@@ -20,22 +17,17 @@
         },
         "help": {
             "type": "string"
-        },
-        "tooltip": {
-            "type": "string"
         }
     },
     "supports": {
         "align": false,
         "html": false,
-        "multiple": true,
+        "multiple": false,
         "reusable": false,
         "inserter": false,
         "lock": false,
         "__experimentalToolbar": false
     },
     "editorStyle": "file:./editor.css",
-    "usesContext": [
-        "postType"
-    ]
+    "usesContext": ["postType"]
 }
